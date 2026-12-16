@@ -6,7 +6,7 @@ Run from the repository root:
 
 Prerequisites:
     git, git-lfs, Python 3.9+
-    pip install gdown requests
+    pip install requests
 
 The script downloads the official Omniglot image archives and a public
 Hugging Face-hosted miniImageNet archive. Review the upstream dataset terms
@@ -14,7 +14,6 @@ before using or redistributing the images. Large files are tracked with Git LFS.
 """
 from pathlib import Path
 import subprocess
-import sys
 import zipfile
 import tarfile
 import requests
@@ -45,12 +44,18 @@ def download(url, destination):
         print(f"Already downloaded: {destination.relative_to(ROOT)}")
         return
     print(f"Downloading {destination.name} ...")
-    with requests.get(url, stream=True, timeout=(30, 120)) as response:
-        response.raise_for_status()
-        with destination.open("wb") as out:
-            for chunk in response.iter_content(1024 * 1024):
-                if chunk:
-                    out.write(chunk)
+    partial = destination.with_suffix(destination.suffix + ".part")
+    try:
+        with requests.get(url, stream=True, timeout=(30, 120)) as response:
+            response.raise_for_status()
+            with partial.open("wb") as out:
+                for chunk in response.iter_content(1024 * 1024):
+                    if chunk:
+                        out.write(chunk)
+        partial.replace(destination)
+    except Exception:
+        partial.unlink(missing_ok=True)
+        raise
 
 
 def main():
