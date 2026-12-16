@@ -1,0 +1,16 @@
+data/**/raw/*
+data/**/images/
+data/**/processed/
+!data/**/raw/.gitkeep
+!data/**/raw/README.md
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+*.zip
+*.tar
+*.tgz
+*.gz
+.DS_Store
