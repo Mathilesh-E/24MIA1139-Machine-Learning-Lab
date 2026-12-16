@@ -1,0 +1,10 @@
+numpy
+pandas
+matplotlib
+seaborn
+scikit-learn
+pillow
+ucimlrepo
+gdown
+jupyter
+ipykernel
