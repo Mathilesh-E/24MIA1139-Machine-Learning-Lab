@@ -8,14 +8,15 @@ Prerequisites:
     git, git-lfs, Python 3.9+
     pip install gdown requests
 
-The script downloads the official Omniglot image archives and the commonly
-used miniImageNet Google Drive archive. miniImageNet access/availability may
-depend on the upstream Drive file. Large files are tracked with Git LFS.
+The script downloads the official Omniglot image archives and a public
+Hugging Face-hosted miniImageNet archive. Review the upstream dataset terms
+before using or redistributing the images. Large files are tracked with Git LFS.
 """
 from pathlib import Path
 import subprocess
 import sys
 import zipfile
+import tarfile
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,8 +30,9 @@ OMNIGLOT_URLS = {
     "images_evaluation.zip":
         "https://raw.githubusercontent.com/brendenlake/omniglot/master/python/images_evaluation.zip",
 }
-# Widely used miniImageNet archive; upstream availability/permissions can change.
-MINI_DRIVE_ID = "0B3Irx3uQNoBMQ1FlNXJsZUdYWEE"
+# Public miniImageNet archive mirror (3.07 GB). The upstream dataset is derived
+# from ImageNet; observe the original non-commercial research/education terms.
+MINI_URL = "https://huggingface.co/datasets/iLearn-Lab/NeurIPS25-VTFSL/resolve/main/miniImageNet.tar.gz"
 
 
 def run(*args):
@@ -69,27 +71,13 @@ def main():
     for filename, url in OMNIGLOT_URLS.items():
         download(url, OMNI / filename)
 
-    # Download miniImageNet archive from Google Drive using gdown.
-    try:
-        import gdown
-    except ImportError:
-        raise SystemExit("Install gdown first: python -m pip install gdown")
+    # Download miniImageNet from a public Hugging Face-hosted archive.
     MINI.mkdir(parents=True, exist_ok=True)
-    mini_archive = MINI / "miniImageNet.zip"
-    if not mini_archive.exists():
-        print("Downloading miniImageNet from its Google Drive source ...")
-        # Use the ID-based API: gdown 6.x removed the older fuzzy argument.
-        result = gdown.download(id=MINI_DRIVE_ID, output=str(mini_archive),
-                                quiet=False)
-        if not result or not mini_archive.exists() or mini_archive.stat().st_size < 1024:
-            raise SystemExit(
-                "miniImageNet download did not complete. The Drive source may "
-                "be unavailable or require permission; obtain an authorized "
-                "copy and place it at data/miniImageNet/raw/miniImageNet.zip."
-            )
+    mini_archive = MINI / "miniImageNet.tar.gz"
+    download(MINI_URL, mini_archive)
 
-    # Validate archives before staging them.
-    for archive in [*(OMNI / name for name in OMNIGLOT_URLS), mini_archive]:
+    # Validate Omniglot ZIPs and the miniImageNet TAR.GZ before staging.
+    for archive in (OMNI / name for name in OMNIGLOT_URLS):
         try:
             with zipfile.ZipFile(archive) as zf:
                 bad = zf.testzip()
@@ -97,6 +85,12 @@ def main():
                     raise RuntimeError(f"Corrupt member {bad}")
         except zipfile.BadZipFile:
             raise SystemExit(f"Invalid ZIP archive: {archive}")
+
+    try:
+        with tarfile.open(mini_archive, "r:gz") as tf:
+            tf.getmembers()
+    except (tarfile.TarError, OSError) as exc:
+        raise SystemExit(f"Invalid miniImageNet TAR.GZ archive: {exc}")
 
     run("git", "add", ".gitattributes", "data/Omniglot/raw", "data/miniImageNet/raw")
     status = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
