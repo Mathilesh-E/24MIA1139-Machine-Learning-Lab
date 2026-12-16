@@ -78,8 +78,9 @@ def main():
     mini_archive = MINI / "miniImageNet.zip"
     if not mini_archive.exists():
         print("Downloading miniImageNet from its Google Drive source ...")
+        # Use the ID-based API: gdown 6.x removed the older fuzzy argument.
         result = gdown.download(id=MINI_DRIVE_ID, output=str(mini_archive),
-                                fuzzy=True, quiet=False)
+                                quiet=False)
         if not result or not mini_archive.exists() or mini_archive.stat().st_size < 1024:
             raise SystemExit(
                 "miniImageNet download did not complete. The Drive source may "
